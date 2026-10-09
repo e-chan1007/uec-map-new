@@ -73,16 +73,15 @@ useHead({
       href: "/pwa-icon-192.png",
     },
     {
-      rel: "preload",
-      as: "fetch",
+      rel: "preconnect",
+      href: "https://tile.openstreetmap.jp",
       crossorigin: "anonymous",
-      href: "https://tile.openstreetmap.jp/data/planet/14/14542/6452.pbf",
     },
     {
       rel: "preload",
       as: "fetch",
       crossorigin: "anonymous",
-      href: "https://tile.openstreetmap.jp/data/planet/14/14542/6453.pbf",
+      href: "/api/map",
     },
   ],
 });

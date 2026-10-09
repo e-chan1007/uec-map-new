@@ -18,6 +18,7 @@ export const createOsmLayers = defineLayerFactory((theme: ColorMode) => [
     paint: {
       "fill-color": theme === "dark" ? "#2b2b2b" : "#f0f0f0",
       "fill-outline-color": theme === "dark" ? "#1a1a1a" : "#eaeaea",
+      "fill-antialias": false,
     },
   },
   {

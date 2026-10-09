@@ -30,6 +30,12 @@ export default defineNuxtConfig({
     "/": {
       ssr: false,
     },
+    "/api/map": {
+      headers: {
+        "Cache-Control":
+          "public, max-age=86400, s-maxage=86400, stale-while-revalidate",
+      },
+    },
     "/ogp.png": {
       headers: {
         "Cache-Control": "public, max-age=31536000, immutable",

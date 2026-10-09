@@ -1,9 +1,5 @@
 import { UEC_MAP_SOURCE_ID } from "@uec-atlas/uec-map-sdk";
-import type {
-  ExpressionSpecification,
-  FilterSpecification,
-  LayerSpecification,
-} from "maplibre-gl";
+import type { FilterSpecification, LayerSpecification } from "maplibre-gl";
 import {
   type ColorMode,
   getFillColorSpec,
@@ -16,109 +12,75 @@ import {
   smallLabel,
 } from "../theme/icons";
 import { ZOOM_LEVELS } from "../theme/zoom";
+import { FLOOR_AREA_FILTER } from "../utils/floorArea";
 import { altNameField, nameField } from "../utils/lang";
 import { defineLayerFactory } from "../utils/layer";
 
-export const createFloorLayers = defineLayerFactory(
-  (floor: FloorLevel, shouldUseExtrusion: boolean, mode: ColorMode) => {
-    const { typeMap } = useSpatialEntries();
-    const currentStoreyIds = typeMap.value.Storey.filter(
-      (storey) => storey.properties.floorLevel === floor.label,
-    ).map((storey) => storey.id);
+export const createFloorLayers = defineLayerFactory((mode: ColorMode) => {
+  const initialFloor = new FloorLevel(1);
 
-    return [
-      {
-        id: "floors",
-        type: "fill",
-        source: UEC_MAP_SOURCE_ID,
-        minzoom: ZOOM_LEVELS.BUILDING_DETAILS,
-        filter: [
-          "any",
-          ...currentStoreyIds.map(
-            (id) =>
-              [
-                "in",
-                id,
-                ["array", ["get", "ancestors"]],
-              ] as ExpressionSpecification,
-          ),
-          ...currentStoreyIds.map(
-            (id) =>
-              [
-                "in",
-                id,
-                ["array", ["get", "intersectsPlace"]],
-              ] as ExpressionSpecification,
-          ),
-        ],
-        layout: { visibility: shouldUseExtrusion ? "none" : "visible" },
-        paint: {
-          "fill-color": getFillColorSpec(mode),
-          "fill-outline-color": "#232323",
-        },
+  return [
+    {
+      id: "floors",
+      type: "fill",
+      source: UEC_MAP_SOURCE_ID,
+      minzoom: ZOOM_LEVELS.BUILDING_DETAILS,
+      filter: [
+        "all",
+        ["==", ["get", "floorLevel"], initialFloor.label],
+        FLOOR_AREA_FILTER,
+      ],
+      layout: { visibility: "visible" },
+      paint: {
+        "fill-color": getFillColorSpec(mode),
+        "fill-outline-color": "#232323",
       },
-    ];
-  },
-);
+    },
+  ];
+});
+
+export const makeFloorIconFilters = (floorLabel: string) => {
+  const floorIconFilter: FilterSpecification = [
+    "all",
+    ["==", ["get", "floorLevel"], floorLabel],
+    [
+      "!",
+      [
+        "all",
+        ["in", ["get", "type"], ["literal", ["Room", "RoomSubZone"]]],
+        ["!", ["has", "usage"]],
+      ],
+    ],
+    [
+      "!",
+      [
+        "all",
+        ["==", ["get", "type"], "Passage"],
+        ["==", ["get", "category"], "corridor"],
+      ],
+    ],
+  ];
+
+  const floorIconLabelFilter: FilterSpecification = [
+    ...floorIconFilter,
+    ["!=", ["get", "type"], "Passage"],
+  ];
+
+  return { floorIconFilter, floorIconLabelFilter };
+};
 
 export const createFloorIconLayers = defineLayerFactory(
   (
-    floor: FloorLevel,
-    shouldUseExtrusion: boolean,
     language: string,
     mode: ColorMode,
     isDesktop = true,
   ): LayerSpecification[] => {
-    const { typeMap } = useSpatialEntries();
-    const currentStoreyIds = typeMap.value.Storey.filter(
-      (storey) => storey.properties.floorLevel === floor.label,
-    ).map((storey) => storey.id);
-
+    const initialFloor = new FloorLevel(1);
     const FLOOR_BG = getFloorIconBgSpec(mode);
 
-    const floorIconFilter: FilterSpecification = [
-      "all",
-      [
-        "any",
-        ...currentStoreyIds.map(
-          (id) =>
-            [
-              "in",
-              id,
-              ["array", ["get", "ancestors"]],
-            ] as ExpressionSpecification,
-        ),
-        ...currentStoreyIds.map(
-          (id) =>
-            [
-              "in",
-              id,
-              ["array", ["get", "intersectsPlace"]],
-            ] as ExpressionSpecification,
-        ),
-      ],
-      [
-        "!",
-        [
-          "all",
-          ["in", ["get", "type"], ["literal", ["Room", "RoomSubZone"]]],
-          ["!", ["has", "usage"]],
-        ],
-      ],
-      [
-        "!",
-        [
-          "all",
-          ["==", ["get", "type"], "Passage"],
-          ["==", ["get", "category"], "corridor"],
-        ],
-      ],
-    ];
-
-    const floorIconLabelFilter: FilterSpecification = [
-      ...floorIconFilter,
-      ["!=", ["get", "type"], "Passage"],
-    ];
+    const { floorIconFilter, floorIconLabelFilter } = makeFloorIconFilters(
+      initialFloor.label,
+    );
 
     return [
       {
@@ -127,7 +89,6 @@ export const createFloorIconLayers = defineLayerFactory(
         source: "floorCentroids",
         minzoom: ZOOM_LEVELS.BUILDING_DETAILS,
         filter: floorIconFilter,
-        layout: { visibility: shouldUseExtrusion ? "none" : "visible" },
         paint: {
           "circle-radius": smallIcon(isDesktop) + 2,
           "circle-blur": 0.7,
@@ -141,7 +102,6 @@ export const createFloorIconLayers = defineLayerFactory(
         source: "floorCentroids",
         minzoom: ZOOM_LEVELS.BUILDING_DETAILS,
         filter: floorIconFilter,
-        layout: { visibility: shouldUseExtrusion ? "none" : "visible" },
         paint: {
           "circle-radius": smallIcon(isDesktop) + 2,
           "circle-color": FLOOR_BG,
@@ -156,7 +116,6 @@ export const createFloorIconLayers = defineLayerFactory(
         minzoom: ZOOM_LEVELS.BUILDING_DETAILS,
         filter: floorIconLabelFilter,
         layout: {
-          visibility: shouldUseExtrusion ? "none" : "visible",
           "text-padding": 0,
           "text-field": nameField(language),
           "text-size": smallLabel(isDesktop),
@@ -177,7 +136,6 @@ export const createFloorIconLayers = defineLayerFactory(
         minzoom: ZOOM_LEVELS.BUILDING_DETAILS,
         filter: floorIconLabelFilter,
         layout: {
-          visibility: shouldUseExtrusion ? "none" : "visible",
           "text-padding": 0,
           "text-field": altNameField(language),
           "text-size": smallLabel(isDesktop),
@@ -198,7 +156,6 @@ export const createFloorIconLayers = defineLayerFactory(
         minzoom: ZOOM_LEVELS.BUILDING_DETAILS,
         filter: floorIconFilter,
         layout: {
-          visibility: shouldUseExtrusion ? "none" : "visible",
           "icon-image": FLOOR_ICON_SPEC,
           "icon-size": smallIconScale(isDesktop),
           "icon-padding": 0,

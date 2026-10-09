@@ -112,13 +112,9 @@ const { paths, idMap, typeMap, getFloorForFeature } = useSpatialEntries();
 
 watch(
   [() => typeMap.value.BuildingEntrance, () => paths.value],
-  ([newVal, pathsData]) => {
-    if (newVal && pathsData) {
-      initPathFinding(
-        pathsData.features,
-        typeMap.value.Building,
-        typeMap.value.BuildingEntrance,
-      );
+  ([entrances, pathsData]) => {
+    if (entrances.length > 0 && pathsData.features.length > 0) {
+      initPathFinding(pathsData.features, typeMap.value.Building, entrances);
     }
   },
 );
@@ -127,6 +123,12 @@ const mapInstance = useMap();
 const mapState = useMapState();
 const shouldUseExtrusion = computed(() => mapState.pitch.value > 30);
 const isDesktop = useDesktopQuery();
+
+const style = useStaticMapStyle(isDesktop);
+useDynamicMapUpdater(
+  computed(() => mapInstance.map),
+  shouldUseExtrusion,
+);
 
 const downFloor = () => {
   if (mapState.floor.value.level === 1) {
@@ -267,8 +269,6 @@ watch(
     }
   },
 );
-
-const style = useMapStyle(shouldUseExtrusion, isDesktop);
 </script>
 
 <style>

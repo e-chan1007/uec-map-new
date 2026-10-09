@@ -11,31 +11,31 @@
   },
   "dependencies": {
     "@indoorequal/vue-maplibre-gl": "^9.0.1",
-    "@nuxt/ui": "^4.11.0",
+    "@nuxt/ui": "^4.11.3",
     "@turf/turf": "^7.4.0",
     "@uec-atlas/uec-map-sdk": "workspace:*",
     "@vueuse/nuxt": "^14.4.0",
-    "maplibre-gl": "^6.6.0",
+    "maplibre-gl": "^6.13.0",
     "ngraph.graph": "^20.1.2",
     "ngraph.path": "^1.6.1",
-    "nuxt": "^4.5.2",
+    "nuxt": "^4.6.0",
     "rbush": "^4.0.1",
     "tailwindcss": "^4.3.3",
     "unplugin-icons": "^23.0.1",
-    "vue": "^3.5.42",
-    "vue-router": "^5.3.0"
+    "vue": "^3.5.43",
+    "vue-router": "^5.4.0"
   },
   "devDependencies": {
     "@iconify-json/bi": "^1.2.7",
-    "@iconify-json/lucide": "^1.2.128",
+    "@iconify-json/lucide": "^1.2.141",
     "@iconify-json/map": "^1.2.2",
-    "@iconify-json/material-symbols": "^1.2.90",
+    "@iconify-json/material-symbols": "^1.2.94",
     "@iconify-json/mdi": "^1.2.3",
     "@iconify-json/temaki": "^1.2.6",
     "@types/geojson": "^7946.0.16",
     "@types/rbush": "^4.0.0",
     "biome": "^0.3.3",
-    "sass-embedded": "^1.103.1",
+    "sass-embedded": "^1.105.1",
     "typescript": "^6.0.3"
   }
 }

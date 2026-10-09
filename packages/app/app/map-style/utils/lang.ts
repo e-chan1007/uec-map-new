@@ -16,17 +16,32 @@ export function nameField(language: string) {
   ] as const satisfies ExpressionSpecification;
 }
 
+function firstAltName(language: string) {
+  const altNames = [
+    "coalesce",
+    [
+      "get",
+      language,
+      ["coalesce", ["get", "alternateName"], ["literal", {}]],
+    ],
+    ["literal", []],
+  ] as const satisfies ExpressionSpecification;
+
+  return [
+    "case",
+    [">", ["length", altNames], 0],
+    ["at", 0, altNames],
+    "",
+  ] as const satisfies ExpressionSpecification;
+}
+
 export function altNameField(language: string) {
   return [
     "to-string",
     [
       "coalesce",
-      ["at", 0, ["get", language, ["get", "alternateName"]]],
-      [
-        "at",
-        0,
-        ["array", ["get", getAltLanguage(language), ["get", "alternateName"]]],
-      ],
+      firstAltName(language),
+      firstAltName(getAltLanguage(language)),
     ],
   ] as const satisfies ExpressionSpecification;
 }

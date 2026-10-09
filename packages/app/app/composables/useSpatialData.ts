@@ -1,4 +1,4 @@
-import type { Feature } from "geojson";
+import type { Feature, FeatureCollection } from "geojson";
 
 export const SPATIAL_CLASSES = {
   SpatialEntity: ["Site", "Area", "BuildingEntrance", "Storey", "Structure"],
@@ -47,20 +47,28 @@ interface SpatialProperty {
   containedInPlace?: string;
 }
 
-export const useSpatialEntries = () => {
+const EMPTY_FEATURE_COLLECTION: FeatureCollection = {
+  type: "FeatureCollection",
+  features: [],
+};
+
+const createSpatialEntries = () => {
   const { data } = useFetch("/api/map", {
     server: false,
     lazy: true,
     deep: false,
   });
-  const geojson = computed(() => data.value?.geojson ?? null);
+  const geojson = computed<FeatureCollection>(
+    () => data.value?.geojson ?? EMPTY_FEATURE_COLLECTION,
+  );
   const buildingCentroids = computed(() => data.value?.buildingCentroids ?? []);
   const floorCentroids = computed(() => data.value?.floorCentroids ?? []);
-  const paths = computed(() => data.value?.paths ?? null);
+  const paths = computed<FeatureCollection>(
+    () => data.value?.paths ?? EMPTY_FEATURE_COLLECTION,
+  );
 
   const idMap = computed(() => {
     const map = new Map<string, Feature>();
-    if (!geojson.value) return map;
     for (const feature of geojson.value.features) {
       if (feature.id) map.set(String(feature.id), feature);
     }
@@ -68,22 +76,9 @@ export const useSpatialEntries = () => {
   });
 
   const typeMap = computed(() => {
-    if (!geojson.value)
-      return Object.fromEntries(
-        Object.entries(SPATIAL_CLASSES).flatMap(([_parent, children]) =>
-          children.map((child) => [
-            child,
-            [] as Feature<GeoJSON.Geometry, SpatialProperty>[],
-          ]),
-        ),
-      ) as Record<
-        SpatialEntityType,
-        Feature<GeoJSON.Geometry, SpatialProperty>[]
-      >;
-
-    const map = new Map<SpatialEntityType, Set<Feature>>();
+    const typeMapInternal = new Map<SpatialEntityType, Set<Feature>>();
     for (const type of Object.entries(SPATIAL_CLASSES).flat().flat()) {
-      map.set(type as SpatialEntityType, new Set());
+      typeMapInternal.set(type as SpatialEntityType, new Set());
     }
 
     for (const feature of geojson.value.features) {
@@ -91,7 +86,7 @@ export const useSpatialEntries = () => {
       const typeQueue = [(feature.properties as { type: string }).type];
       while (typeQueue.length > 0) {
         const currentType = typeQueue.pop() as keyof typeof SPATIAL_CLASSES;
-        map.get(currentType)?.add(feature);
+        typeMapInternal.get(currentType)?.add(feature);
         if (SPATIAL_CLASSES_REV[currentType]) {
           typeQueue.push(SPATIAL_CLASSES_REV[currentType]);
         }
@@ -99,11 +94,21 @@ export const useSpatialEntries = () => {
     }
 
     return Object.fromEntries(
-      [...map.entries()].map(([k, v]) => [k, Array.from(v)]),
+      [...typeMapInternal.entries()].map(([k, v]) => [k, Array.from(v)]),
     ) as Record<
       SpatialEntityType,
       Feature<GeoJSON.Geometry, SpatialProperty>[]
     >;
+  });
+
+  const floorLevelToStoreyIds = computed(() => {
+    const map = new Map<string, string[]>();
+    for (const storey of typeMap.value.Storey ?? []) {
+      const floorLevel = storey.properties.floorLevel as string;
+      if (!map.has(floorLevel)) map.set(floorLevel, []);
+      map.get(floorLevel)?.push(storey.id as string);
+    }
+    return map;
   });
 
   const getAreaKeyForFeature = (
@@ -149,7 +154,15 @@ export const useSpatialEntries = () => {
     typeMap,
     paths,
     idMap,
+    floorLevelToStoreyIds,
     getAreaKeyForFeature,
     getFloorForFeature,
   };
+};
+
+let spatialEntries: ReturnType<typeof createSpatialEntries> | null = null;
+
+export const useSpatialEntries = () => {
+  if (!spatialEntries) spatialEntries = createSpatialEntries();
+  return spatialEntries;
 };

@@ -3,7 +3,7 @@ import { UEC_ATLAS_SPATIAL_URL } from "@uec-atlas/uec-map-sdk";
 import type { Feature, FeatureCollection, Point } from "geojson";
 import pathsData from "@/assets/paths.json";
 
-export default defineCachedEventHandler(
+const cachedHandler = defineCachedEventHandler(
   async () => {
     const raw = await $fetch<FeatureCollection>(UEC_ATLAS_SPATIAL_URL);
 
@@ -29,6 +29,15 @@ export default defineCachedEventHandler(
         parentId = parent.properties?.containedInPlace;
       }
       feature.properties.ancestors = ancestors;
+
+      const storeyAncestor = ancestors
+        .map((id) => idToFeature.get(id))
+        .find((f) => f?.properties?.type === "Storey");
+      if (storeyAncestor?.properties?.floorLevel) {
+        feature.properties.floorLevel = String(
+          storeyAncestor.properties.floorLevel,
+        );
+      }
 
       if (Array.isArray(feature.properties.amenities)) {
         for (const amenity of feature.properties.amenities) {
@@ -70,3 +79,13 @@ export default defineCachedEventHandler(
     swr: true,
   },
 );
+
+export default defineEventHandler(async (event) => {
+  const response = await cachedHandler(event);
+  setResponseHeader(
+    event,
+    "cache-control",
+    "public, max-age=86400, s-maxage=86400, stale-while-revalidate",
+  );
+  return response;
+});
