@@ -134,7 +134,7 @@ export const useSearchOptions = () => {
               ? `${getAltNameOfSpatialEntity(room)}（${getNameOfSpatialEntity(parent)}）`
               : getNameOfSpatialEntity(parent),
             searchKey:
-              `${getNameOfSpatialEntity(building)} ${getAltNameOfSpatialEntity(building)} ${getNameOfSpatialEntity(parentFacility)} ${getAltNameOfSpatialEntity(parentFacility)} ${name} ${getAltNameOfSpatialEntity(room)}`.trim(),
+              `${getNameOfSpatialEntity(building)} ${getAltNameOfSpatialEntity(building)} ${getNameOfSpatialEntity(parentFacility)} ${getAltNameOfSpatialEntity(parentFacility)} ${name} ${getAltNameOfSpatialEntity(room)} ${room.properties.roomNumber ?? ""}`.trim(),
             icon: MAP_ICONS["material-symbols:co-present"],
             value: {
               type: "Room",

@@ -1,6 +1,6 @@
 {
   "name": "uec-map",
-  "compatibility_date": "2026-09-01",
+  "compatibility_date": "2026-12-16",
   "main": ".output/server/index.mjs",
   "assets": {
     "binding": "ASSETS",
